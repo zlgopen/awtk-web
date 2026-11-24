@@ -345,7 +345,7 @@ static ret_t vgcanvas_web_fill_text_by_glyphs(vgcanvas_t* vgcanvas, glyphs_t* gl
       float_t xx = roundf(x * ratio + g->x);
       float_t yy = roundf(y * ratio + baseline + g->y);
       web_font_draw_glyph(web->font, g->glyph_index, font_size, (float)xx, (float)yy,
-                          g->w, g->h, g->data, web->font_color);
+                          g->w, g->h, g->data, web->font_color, glyphs->font);
       x += (g->advance * scale);
     } else {
       x += 4;
@@ -601,7 +601,8 @@ vgcanvas_t *vgcanvas_create(uint32_t w, uint32_t h, uint32_t stride,
   web->clip_rect[web->nstates].h = h;
 
   wstr_init(&web->tmp_wstr, 128);
-  web->font = web_font_create(512 * web->base.ratio, 512 * web->base.ratio);
+  // 512x512 的字模图集在中文场景下容易放满，导致后续字符缺字。
+  web->font = web_font_create(1024 * web->base.ratio, 1024 * web->base.ratio);
 
   printf("w=%d h=%d r=%lf\n", web->base.w, web->base.h, web->base.ratio);
 

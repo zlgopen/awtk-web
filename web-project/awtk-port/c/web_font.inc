@@ -9,6 +9,7 @@ typedef struct _web_font_glyph_t {
   uint32_t glyph_index;
   color_t curr_color;
   font_size_t font_size;
+  const void* font;
 } web_font_glyph_t;
 
 typedef struct _web_font_t {
@@ -27,12 +28,18 @@ typedef struct _web_font_t {
 static int web_font_glyph_compare(const void* a, const void* b) {
   web_font_glyph_t* glyph_a = (web_font_glyph_t*)a;
   web_font_glyph_t* glyph_b = (web_font_glyph_t*)b;
+  if (glyph_a->font != glyph_b->font) {
+    return glyph_a->font > glyph_b->font ? 1 : -1;
+  }
   if (glyph_a->glyph_index != glyph_b->glyph_index) {
     /* glyph_index是uint32_t，用显式比较避免相减溢出 */
     return glyph_a->glyph_index > glyph_b->glyph_index ? 1 : -1;
   }
   if (glyph_a->font_size != glyph_b->font_size) {
     return glyph_a->font_size > glyph_b->font_size ? 1 : -1;
+  }
+  if (glyph_a->curr_color.color != glyph_b->curr_color.color) {
+    return glyph_a->curr_color.color > glyph_b->curr_color.color ? 1 : -1;
   }
   return 0;
 }
@@ -103,11 +110,11 @@ static ret_t web_font_set_glyph_data(web_font_t* web_font, uint32_t x, uint32_t 
   return RET_OK;
 }
 
-static web_font_glyph_t* web_font_get_glyph(web_font_t* web_font, uint32_t glyph_index, font_size_t font_size, uint32_t w, uint32_t h, const uint8_t* data, color_t color) {
+static web_font_glyph_t* web_font_get_glyph(web_font_t* web_font, uint32_t glyph_index, font_size_t font_size, uint32_t w, uint32_t h, const uint8_t* data, color_t color, const void* font) {
   int32_t x = -1, y = -1;
   uint32_t next_x, next_y;
   web_font_glyph_t* glyph = NULL;
-  web_font_glyph_t tmp_glyph = { .glyph_index = glyph_index, .font_size = font_size };
+  web_font_glyph_t tmp_glyph = { .glyph_index = glyph_index, .font_size = font_size, .curr_color = color, .font = font };
   return_value_if_fail(web_font != NULL && data != NULL, NULL);
   glyph = darray_bsearch(&web_font->glyphs, web_font_glyph_compare, &tmp_glyph);
   if (glyph == NULL) {
@@ -141,6 +148,7 @@ static web_font_glyph_t* web_font_get_glyph(web_font_t* web_font, uint32_t glyph
       glyph->w = w;
       glyph->h = h;
       glyph->curr_color = color;
+      glyph->font = font;
       web_font->start_x = next_x;
       web_font->start_y = next_y;
       darray_sorted_insert(&web_font->glyphs, glyph, web_font_glyph_compare, TRUE);
@@ -153,10 +161,10 @@ static web_font_glyph_t* web_font_get_glyph(web_font_t* web_font, uint32_t glyph
   return glyph;
 }
 
-ret_t web_font_draw_glyph(web_font_t* web_font, uint32_t glyph_index, font_size_t font_size, float_t x, float_t y, uint32_t w, uint32_t h, const uint8_t* data, color_t color) {
+ret_t web_font_draw_glyph(web_font_t* web_font, uint32_t glyph_index, font_size_t font_size, float_t x, float_t y, uint32_t w, uint32_t h, const uint8_t* data, color_t color, const void* font) {
   web_font_glyph_t* glyph = NULL;
   return_value_if_fail(web_font != NULL && data != NULL, RET_BAD_PARAMS);
-  glyph = web_font_get_glyph(web_font, glyph_index, font_size, w, h, data, color);
+  glyph = web_font_get_glyph(web_font, glyph_index, font_size, w, h, data, color, font);
   return_value_if_fail(glyph != NULL, RET_OOM);
 
   /* 临时撤销canvas的scale变换，用物理像素1:1绘制字模 */

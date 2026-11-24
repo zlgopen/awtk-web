@@ -18,6 +18,9 @@ extern ret_t application_init(void);
 
 int32_t awtk_web_init(uint8_t* header_data, uint32_t header_size, uint8_t* body_data, uint32_t body_size) {
   tk_init(0, 0, APP_MOBILE, NULL, NULL);
+#ifdef APP_DEFAULT_FONT
+  system_info_set_default_font(system_info(), APP_DEFAULT_FONT);
+#endif
   tk_ext_widgets_init();
 
   assets_init();
